@@ -1,0 +1,6 @@
+pytest
+python-dotenv
+boto3
+setuptools
+flask
+gunicorn
