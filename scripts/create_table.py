@@ -11,7 +11,17 @@ def create_table() -> None:
 
     # Check that all required environment settings are available.
     settings = ensure_settings()
+    endpoint = settings.get("DYNAMODB_ENDPOINT_URL")
 
+    # Restrict table creation to local development.
+    if not endpoint or not endpoint.startswith((
+        "http://localhost:",
+        "http://127.0.0.1:",
+    )):
+        raise RuntimeError(
+            "Table creation is restricted to DynamoDB Local."
+        )
+   
     # Reuse our shared DynamoDB connection.
     dynamodb = get_dynamodb(settings)
 
