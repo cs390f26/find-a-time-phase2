@@ -37,10 +37,10 @@ def delete_table():
     """Delete the local table after confirmation."""
 
     settings = ensure_settings()
-    endpoint = settings["DYNAMODB_ENDPOINT_URL"]
+    endpoint = settings.get("DYNAMODB_ENDPOINT_URL")
 
     # Prevent accidental deletion using a non-local address.
-    if not endpoint.startswith((
+    if not endpoint or not endpoint.startswith((
         "http://localhost:",
         "http://127.0.0.1:",
     )):
