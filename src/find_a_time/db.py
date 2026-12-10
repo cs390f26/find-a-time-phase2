@@ -15,7 +15,7 @@ def get_dynamodb(settings):
     return boto3.resource(
         "dynamodb",
         region_name=settings["AWS_DEFAULT_REGION"],
-        endpoint_url=settings["DYNAMODB_ENDPOINT_URL"],
+        endpoint_url=settings.get("DYNAMODB_ENDPOINT_URL"),
     )
 
 

@@ -27,7 +27,7 @@ def create_app(storage=None):
         storage = FindATimeStorage(
             table_name=settings["FIND_A_TIME_TABLE_NAME"],
             region_name=settings["AWS_DEFAULT_REGION"],
-            endpoint_url=settings["DYNAMODB_ENDPOINT_URL"],
+            endpoint_url=settings.get("DYNAMODB_ENDPOINT_URL"),
         )
 
     service = FindATimeService(storage)
