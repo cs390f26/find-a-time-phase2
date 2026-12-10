@@ -2,7 +2,13 @@
 
 from datetime import datetime
 
-from find_a_time.db import FindATimeStorage
+from find_a_time.db import (
+    DatabaseUnavailableError,
+    DuplicateRecordError,
+    FindATimeStorage,
+)
+
+MAX_WRITE_ATTEMPTS = 10
 
 
 class ValidationError(Exception):
@@ -113,33 +119,41 @@ class FindATimeService:
             seen_times.add(cleaned_time)
             cleaned_times.append(cleaned_time)
 
-        existing_events = self.storage.list_events()
+        for attempt in range(MAX_WRITE_ATTEMPTS):
+            existing_events = self.storage.list_events()
 
-        event_id = self._next_event_id(existing_events)
-        next_slot_id = self._next_slot_id(existing_events)
+            event_id = self._next_event_id(existing_events)
+            next_slot_id = self._next_slot_id(existing_events)
 
-        stored_slots = []
+            stored_slots = []
 
-        for start_time in cleaned_times:
-            stored_slots.append({
-                "slot_id": next_slot_id,
-                "start_time": start_time,
-            })
+            for start_time in cleaned_times:
+                stored_slots.append({
+                    "slot_id": next_slot_id,
+                    "start_time": start_time,
+                })
 
-            next_slot_id += 1
+                next_slot_id += 1
 
-        event = {
-            "event_id": event_id,
-            "record_id": "EVENT",
-            "record_type": "EVENT",
-            "event_name": event_name,
-            "creator_name": creator_name,
-            "time_slots": stored_slots,
-        }
+            event = {
+                "event_id": event_id,
+                "record_id": "EVENT",
+                "record_type": "EVENT",
+                "event_name": event_name,
+                "creator_name": creator_name,
+                "time_slots": stored_slots,
+            }
 
-        self.storage.save_event(event)
+            try:
+                self.storage.save_event(event)
+            except DuplicateRecordError:
+                continue
 
-        return {"event_id": event_id}
+            return {"event_id": event_id}
+
+        raise DatabaseUnavailableError(
+            "Unable to create event after multiple attempts."
+        )
 
     def submit_availability(
         self,
@@ -208,23 +222,31 @@ class FindATimeService:
             seen_slot_ids.add(slot_id)
             cleaned_slot_ids.append(slot_id)
 
-        response_id = self._next_response_id()
+        for attempt in range(MAX_WRITE_ATTEMPTS):
+            response_id = self._next_response_id()
 
-        response = {
-            "event_id": event_id,
-            "record_id": f"RESPONSE#{response_id}",
-            "record_type": "RESPONSE",
-            "response_id": response_id,
-            "participant_name": participant_name,
-            "selected_slot_ids": cleaned_slot_ids,
-        }
+            response = {
+                "event_id": event_id,
+                "record_id": f"RESPONSE#{response_id}",
+                "record_type": "RESPONSE",
+                "response_id": response_id,
+                "participant_name": participant_name,
+                "selected_slot_ids": cleaned_slot_ids,
+            }
 
-        self.storage.save_response(response)
+            try:
+                self.storage.save_response(response)
+            except DuplicateRecordError:
+                continue
 
-        return {
-            "response_id": response_id,
-            "message": "Availability submitted",
-        }
+            return {
+                "response_id": response_id,
+                "message": "Availability submitted",
+            }
+
+        raise DatabaseUnavailableError(
+            "Unable to save response after multiple attempts."
+        )
 
     def get_results(self, event_id: int) -> dict:
         """Calculate the current availability results for an event."""

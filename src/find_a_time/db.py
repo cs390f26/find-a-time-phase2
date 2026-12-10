@@ -8,6 +8,8 @@ from botocore.exceptions import BotoCoreError, ClientError
 class DatabaseUnavailableError(Exception):
     """Raised when DynamoDB cannot be reached or used."""
 
+class DuplicateRecordError(Exception):
+    """Raised when a record with the same primary key already exists."""
 
 def get_dynamodb(settings):
     """Return a DynamoDB resource using our application settings."""
@@ -82,6 +84,21 @@ class FindATimeStorage:
                 f"database unavailable: {exc}"
             ) from exc
 
+    def put_item_if_absent(self, item) -> None:
+        """Save a record only if its primary key does not exist."""
+        try:
+            self._table.put_item(
+                Item=item,
+                ConditionExpression="attribute_not_exists(event_id)",
+            )
+        except ClientError as exc:
+            if exc.response["Error"]["Code"] == "ConditionalCheckFailedException":
+                raise DuplicateRecordError("Record already exists.") from exc
+
+            raise DatabaseUnavailableError(f"database unavailable: {exc}") from exc
+
+        except BotoCoreError as exc:
+            raise DatabaseUnavailableError(f"database unavailable: {exc}") from exc
     def get_event(self, event_id: int):
         """Return one event, or None if it does not exist."""
 
@@ -162,9 +179,9 @@ class FindATimeStorage:
     def save_event(self, event: dict) -> None:
         """Store an event record."""
 
-        self.put_item(event)
+        self.put_item_if_absent(event)
 
     def save_response(self, response: dict) -> None:
         """Store a participant response."""
 
-        self.put_item(response)
+        self.put_item_if_absent(response)
