@@ -57,7 +57,7 @@ async function loadEvent() {
 
   try {
     const response =
-      await fetch(`/api/events/${eventId}`);
+      await fetch(API_BASE + `/events/${eventId}`);
 
     const data = await response.json();
 
@@ -143,7 +143,7 @@ async function submitAvailability(event) {
 
   try {
     const response = await fetch(
-      `/api/events/${eventId}/availability`,
+      API_BASE + `/events/${eventId}/availability`,
       {
         method: "POST",
         headers: {

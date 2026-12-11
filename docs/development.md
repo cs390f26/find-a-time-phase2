@@ -95,3 +95,9 @@ Seed the data (This is optional, and just shows sample data):
 Activate the application:
 
     python -m find_a_time.app
+
+## Launch The Pages
+
+The API listens on port 5000. In another terminal, serve the pages from the project root:
+
+    python -m http.server 8080 --directory src/find_a_time/static

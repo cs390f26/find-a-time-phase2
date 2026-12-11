@@ -3,7 +3,7 @@ async function loadEvents() {
     const pageMessage = document.getElementById("page-message");
   
     try {
-      const response = await fetch("/api/events");
+      const response = await fetch(API_BASE + "/events");
       const data = await response.json();
   
       if (!response.ok) {

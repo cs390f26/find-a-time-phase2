@@ -70,7 +70,7 @@ async function createEvent(event) {
   };
 
   try {
-    const response = await fetch("/api/events", {
+    const response = await fetch(API_BASE + "/events", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

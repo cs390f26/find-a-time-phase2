@@ -182,7 +182,7 @@ async function loadResults() {
 
   try {
     const response =
-      await fetch(`/api/events/${eventId}/results`);
+      await fetch(API_BASE + `/events/${eventId}/results`);
 
     const data = await response.json();
 
