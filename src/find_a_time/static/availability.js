@@ -1,8 +1,4 @@
-const DEPLOY_URL = "http://<ALB-DNS-NAME>";
-const API_BASE =
-    location.hostname === "127.0.0.1" || location.hostname === "localhost"
-    ? "http://127.0.0.1:5000/api"
-    : DEPLOY_URL + "/api";
+
 
 const eventName = document.getElementById("event-name");
 const eventMeta = document.getElementById("event-meta");
@@ -14,8 +10,8 @@ const resultsLink = document.getElementById("results-link");
 
 
 function getEventId() {
-  const parts = window.location.pathname.split("/");
-  return parts[2];
+  const params = new URLSearchParams(window.location.search);
+  return params.get("id");
 }
 
 
@@ -59,7 +55,7 @@ async function loadEvent() {
   const eventId = getEventId();
 
   resultsLink.href =
-    'results.html?id=' + encodeURIComponent(event_id);
+    'results.html?id=' + encodeURIComponent(eventId);
 
   try {
     const response =
@@ -169,7 +165,7 @@ async function submitAvailability(event) {
     }
 
     window.location.href =
-      'results.html?id=' + encodeURIComponent(event_id);
+      'results.html?id=' + encodeURIComponent(eventId);
   } catch (error) {
     formMessage.textContent = error.message;
     console.error(error);

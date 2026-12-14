@@ -1,8 +1,4 @@
-const DEPLOY_URL = "http://<ALB-DNS-NAME>";
-const API_BASE =
-    location.hostname === "127.0.0.1" || location.hostname === "localhost"
-    ? "http://127.0.0.1:5000/api"
-    : DEPLOY_URL + "/api";
+
 
 const form = document.getElementById("create-event-form");
 const timeInputs = document.getElementById("time-inputs");
@@ -10,9 +6,9 @@ const addTimeButton = document.getElementById("add-time");
 const formMessage = document.getElementById("form-message");
 
 
-function addTimeInput() {
+function addTimeInput(removable = true) {
   const currentInputs =
-    document.querySelectorAll(".time-input");
+    document.querySelectorAll(".time-slot");
 
   if (currentInputs.length >= 10) {
     formMessage.textContent =
@@ -21,30 +17,55 @@ function addTimeInput() {
   }
 
   const field = document.createElement("div");
-  field.className = "field field-with-action";
+  field.className = "field time-slot";
 
-  const input = document.createElement("input");
-  input.className = "time-input";
-  input.type = "datetime-local";
-  input.step = "3600";
+  const controls = document.createElement("div");
+  controls.className = "time-controls";
 
-  const removeButton = document.createElement("button");
-  removeButton.className = "btn btn-primary btn-icon";
-  removeButton.type = "button";
-  removeButton.textContent = "−";
-  removeButton.setAttribute("aria-label", "Remove time");
+  const dateInput = document.createElement("input");
+  dateInput.type = "date";
+  dateInput.className = "time-date";
+  dateInput.setAttribute("aria-label", "Date");
 
-  removeButton.addEventListener("click", () => {
-    field.remove();
-    formMessage.textContent = "";
-  });
+  const hourInput = document.createElement("select");
+  hourInput.className = "time-hour";
+  hourInput.setAttribute("aria-label", "Start time");
 
-  field.append(input, removeButton);
+  hourInput.add(new Option("Select time", ""));
+
+  for (let hour = 0; hour < 24; hour++) {
+    const period = hour < 12 ? "AM" : "PM";
+    const displayHour = hour % 12 || 12;
+    const value = String(hour).padStart(2, "0");
+
+    hourInput.add(
+      new Option(`${displayHour}:00 ${period}`, value)
+    );
+  }
+
+  controls.append(dateInput, hourInput);
+  field.append(controls);
+
+  if (removable) {
+    field.classList.add("field-with-action");
+
+    const removeButton = document.createElement("button");
+    removeButton.className = "btn btn-primary btn-icon";
+    removeButton.type = "button";
+    removeButton.textContent = "−";
+    removeButton.setAttribute("aria-label", "Remove time");
+
+    removeButton.addEventListener("click", () => {
+      field.remove();
+      formMessage.textContent = "";
+    });
+
+    field.append(removeButton);
+  }
+
   timeInputs.append(field);
-
   formMessage.textContent = "";
 }
-
 
 async function createEvent(event) {
   event.preventDefault();
@@ -58,22 +79,35 @@ async function createEvent(event) {
     document.getElementById("creator-name").value;
 
   const inputs =
-    document.querySelectorAll(".time-input");
+    document.querySelectorAll(".time-slot");
 
   const timeSlots = [];
 
-  for (const input of inputs) {
-    if (input.value) {
-      const date = new Date(input.value);
-      timeSlots.push(date.toISOString());
-    }
+for (const input of inputs) {
+  const selectedDate =
+    input.querySelector(".time-date").value;
+
+  const selectedHour =
+    input.querySelector(".time-hour").value;
+
+  if (!selectedDate || selectedHour === "") {
+    formMessage.textContent =
+      "Please select a date and time for each slot.";
+    return;
   }
 
-  const requestBody = {
-    event_name: eventName,
-    creator_name: creatorName,
-    time_slots: timeSlots,
-  };
+  const date = new Date(
+    `${selectedDate}T${selectedHour}:00:00`
+  );
+
+  timeSlots.push(date.toISOString());
+}
+
+const requestBody = {
+  event_name: eventName,
+  creator_name: creatorName,
+  time_slots: timeSlots,
+};
 
   try {
     const response = await fetch(API_BASE + "/events", {
@@ -93,7 +127,7 @@ async function createEvent(event) {
     }
 
     window.location.href =
-      '/availability.html?id=' + encodeURIComponent(event.event_id);
+      '/availability.html?id=' + encodeURIComponent(data.event_id);
   } catch (error) {
     formMessage.textContent = error.message;
     console.error(error);
@@ -101,5 +135,11 @@ async function createEvent(event) {
 }
 
 
-addTimeButton.addEventListener("click", addTimeInput);
+addTimeInput(false);
+addTimeInput(false);
+
+addTimeButton.addEventListener("click", () => {
+  addTimeInput(true);
+});
+
 form.addEventListener("submit", createEvent);
