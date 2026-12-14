@@ -7,8 +7,7 @@ from dotenv import load_dotenv
 
 REQUIRED_SETTINGS = (
     "AWS_DEFAULT_REGION",
-    "FIND_A_TIME_TABLE_NAME",
-    
+    "FIND_A_TIME_TABLE_NAME",    
 )
 
 

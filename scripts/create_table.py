@@ -20,8 +20,7 @@ def create_table() -> None:
     )):
         raise RuntimeError(
             "Table creation is restricted to DynamoDB Local."
-        )
-   
+        )   
     # Reuse our shared DynamoDB connection.
     dynamodb = get_dynamodb(settings)
 
