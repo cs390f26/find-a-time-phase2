@@ -1,3 +1,9 @@
+const DEPLOY_URL = "http://<ALB-DNS-NAME>";
+const API_BASE =
+    location.hostname === "127.0.0.1" || location.hostname === "localhost"
+    ? "http://127.0.0.1:5000/api"
+    : DEPLOY_URL + "/api";
+
 const eventName = document.getElementById("event-name");
 const eventMeta = document.getElementById("event-meta");
 const slotOptions = document.getElementById("slot-options");
@@ -53,11 +59,11 @@ async function loadEvent() {
   const eventId = getEventId();
 
   resultsLink.href =
-    `/events/${eventId}/results`;
+    'results.html?id=' + encodeURIComponent(event_id);
 
   try {
     const response =
-      await fetch(`/api/events/${eventId}`);
+      await fetch(API_BASE + `/events/${eventId}`);
 
     const data = await response.json();
 
@@ -143,7 +149,7 @@ async function submitAvailability(event) {
 
   try {
     const response = await fetch(
-      `/api/events/${eventId}/availability`,
+      API_BASE + `/events/${eventId}/availability`,
       {
         method: "POST",
         headers: {
@@ -163,7 +169,7 @@ async function submitAvailability(event) {
     }
 
     window.location.href =
-      `/events/${eventId}/results`;
+      'results.html?id=' + encodeURIComponent(event_id);
   } catch (error) {
     formMessage.textContent = error.message;
     console.error(error);

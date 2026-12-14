@@ -1,3 +1,9 @@
+const DEPLOY_URL = "http://<ALB-DNS-NAME>";
+const API_BASE =
+    location.hostname === "127.0.0.1" || location.hostname === "localhost"
+    ? "http://127.0.0.1:5000/api"
+    : DEPLOY_URL + "/api";
+
 const form = document.getElementById("create-event-form");
 const timeInputs = document.getElementById("time-inputs");
 const addTimeButton = document.getElementById("add-time");
@@ -70,7 +76,7 @@ async function createEvent(event) {
   };
 
   try {
-    const response = await fetch("/api/events", {
+    const response = await fetch(API_BASE + "/events", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -87,7 +93,7 @@ async function createEvent(event) {
     }
 
     window.location.href =
-      `/events/${data.event_id}/availability`;
+      '/availability.html?id=' + encodeURIComponent(event.event_id);
   } catch (error) {
     formMessage.textContent = error.message;
     console.error(error);
