@@ -1,0 +1,201 @@
+AWSTemplateFormatVersion: "2010-09-09"
+
+Description: >
+  Find a Time application infrastructure.
+  Includes an Application Load Balancer and
+  an Auto Scaling Group for the Flask API.
+
+Parameters:
+
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+    Description: Select the default VPC.
+
+  SubnetIds:
+    Type: List<AWS::EC2::Subnet::Id>
+    Description: >
+      Select at least two public subnets
+      in different Availability Zones.
+
+  InstanceType:
+    Type: String
+    Default: t3.micro
+    Description: EC2 instance type.
+
+  LatestAmiId:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64
+    Description: Latest Amazon Linux 2023 AMI ID
+
+Resources:
+
+  LoadBalancerSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Allow HTTP traffic to the load balancer
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          CidrIp: 0.0.0.0/0
+
+  ApiSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Allow API traffic only from the load balancer
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 5000
+          ToPort: 5000
+          SourceSecurityGroupId: !Ref LoadBalancerSecurityGroup
+        - IpProtocol: tcp
+          FromPort: 22
+          ToPort: 22
+          CidrIp: 0.0.0.0/0
+
+  ApiLaunchTemplate:
+    Type: AWS::EC2::LaunchTemplate
+    Properties:
+      LaunchTemplateData:
+        ImageId: !Ref LatestAmiId
+        InstanceType: !Ref InstanceType
+        KeyName: vockey
+
+        IamInstanceProfile:
+          Name: LabInstanceProfile
+
+        NetworkInterfaces:
+          - DeviceIndex: 0
+            AssociatePublicIpAddress: true
+            Groups:
+              - !Ref ApiSecurityGroup
+
+        UserData:
+          Fn::Base64: !Sub |
+            #!/bin/bash
+            set -euo pipefail
+
+            curl -fsSL \
+              "https://raw.githubusercontent.com/cs390f26/find-a-time-phase2/main/userdata.sh" \
+              -o /tmp/find-a-time-userdata.sh
+
+            bash /tmp/find-a-time-userdata.sh
+
+  FindATimeTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: FindATime
+      BillingMode: PAY_PER_REQUEST
+
+      AttributeDefinitions:
+        - AttributeName: event_id
+          AttributeType: N
+        - AttributeName: record_id
+          AttributeType: S
+
+      KeySchema:
+        - AttributeName: event_id
+          KeyType: HASH
+        - AttributeName: record_id
+          KeyType: RANGE
+
+  ApiAutoScalingGroup:
+    Type: AWS::AutoScaling::AutoScalingGroup
+    Properties:
+      MinSize: "1"
+      DesiredCapacity: "1"
+      MaxSize: "3"
+
+      VPCZoneIdentifier: !Ref SubnetIds
+
+      LaunchTemplate:
+        LaunchTemplateId: !Ref ApiLaunchTemplate
+        Version: !GetAtt ApiLaunchTemplate.LatestVersionNumber
+
+      HealthCheckType: ELB
+      HealthCheckGracePeriod: 300
+
+      Tags:
+        - Key: Name
+          Value: FindATime-API
+          PropagateAtLaunch: true
+
+      TargetGroupARNs:
+        - !Ref ApiTargetGroup
+
+  ApiScalingPolicy:
+    Type: AWS::AutoScaling::ScalingPolicy
+    Properties:
+      AutoScalingGroupName: !Ref ApiAutoScalingGroup
+      PolicyType: TargetTrackingScaling
+
+      TargetTrackingConfiguration:
+        PredefinedMetricSpecification:
+          PredefinedMetricType: ASGAverageCPUUtilization
+
+        TargetValue: 50.0
+
+  ApiTargetGroup:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      Name: FindATime-API-Targets
+      VpcId: !Ref VpcId
+      Protocol: HTTP
+      Port: 5000
+      TargetType: instance
+
+      HealthCheckEnabled: true
+      HealthCheckProtocol: HTTP
+      HealthCheckPort: traffic-port
+      HealthCheckPath: /health
+
+      Matcher:
+        HttpCode: "200"
+
+      HealthyThresholdCount: 2
+      UnhealthyThresholdCount: 3
+      HealthCheckIntervalSeconds: 30
+
+  ApiLoadBalancer:
+    Type: AWS::ElasticLoadBalancingV2::LoadBalancer
+    Properties:
+      Name: FindATime-API-LB
+      Type: application
+      Scheme: internet-facing
+      IpAddressType: ipv4
+
+      Subnets: !Ref SubnetIds
+
+      SecurityGroups:
+        - !Ref LoadBalancerSecurityGroup
+
+  ApiListener:
+    Type: AWS::ElasticLoadBalancingV2::Listener
+    Properties:
+      LoadBalancerArn: !Ref ApiLoadBalancer
+      Port: 80
+      Protocol: HTTP
+
+      DefaultActions:
+        - Type: forward
+          TargetGroupArn: !Ref ApiTargetGroup
+
+Outputs:
+
+  LoadBalancerDNS:
+    Description: Public address of the Find a Time API load balancer
+    Value: !GetAtt ApiLoadBalancer.DNSName
+
+  LoadBalancerURL:
+    Description: URL for accessing the Find a Time API
+    Value: !Sub "http://${ApiLoadBalancer.DNSName}"
+
+  TargetGroupARN:
+    Description: ARN of the API target group
+    Value: !Ref ApiTargetGroup
+
+  AutoScalingGroupName:
+    Description: Name of the API Auto Scaling Group
+    Value: !Ref ApiAutoScalingGroup
