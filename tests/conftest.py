@@ -84,6 +84,19 @@ class FakeStorage:
     def save_response(self, response):
         self.responses.append(response)
 
+    def allocate_response_id(self) -> int:
+        """Simulate the DynamoDB response id counter."""
+
+        if not hasattr(self, "_last_response_id"):
+            self._last_response_id = max(
+                (int(response["response_id"])
+                 for response in self.responses),
+                default=1000,
+            )
+
+        self._last_response_id += 1
+
+        return self._last_response_id
 
 @pytest.fixture
 def storage():

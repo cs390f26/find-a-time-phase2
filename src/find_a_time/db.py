@@ -195,3 +195,45 @@ class FindATimeStorage:
         """Store a participant response."""
 
         self.put_item_if_absent(response)
+    def allocate_response_id(self) -> int:
+        """Atomically allocate the next response id."""
+
+        key = {
+            "event_id": 0,
+            "record_id": "COUNTER#RESPONSE",
+        }
+
+        initial_value = 1000
+
+        if self.get_item(key) is None:
+            for event in self.list_events():
+                for response in self.get_responses(
+                    int(event["event_id"])
+                ):
+                    initial_value = max(
+                        initial_value,
+                        int(response["response_id"]),
+                    )
+
+        try:
+            result = self._table.update_item(
+                Key=key,
+                UpdateExpression=(
+                    "SET #last = "
+                    "if_not_exists(#last, :initial) + :one"
+                ),
+                ExpressionAttributeNames={
+                    "#last": "last_response_id",
+                },
+                ExpressionAttributeValues={
+                    ":initial": initial_value,
+                    ":one": 1,
+                },
+                ReturnValues="UPDATED_NEW",
+            )
+        except (BotoCoreError, ClientError) as exc:
+            raise DatabaseUnavailableError(
+                f"database unavailable: {exc}"
+            ) from exc
+
+        return int(result["Attributes"]["last_response_id"])

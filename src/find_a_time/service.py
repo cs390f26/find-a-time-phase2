@@ -1,3 +1,4 @@
+
 """Business logic for the Find a Time application."""
 
 from datetime import datetime
@@ -412,23 +413,8 @@ class FindATimeService:
         return max(slot_ids) + 1
 
     def _next_response_id(self) -> int:
-        """Return the next sequential response id."""
-
-        response_ids = []
-
-        for event in self.storage.list_events():
-            event_id = int(event["event_id"])
-
-            for response in self.storage.get_responses(event_id):
-                response_ids.append(
-                    int(response["response_id"])
-                )
-
-        # Our approved sample responses begin at 1001.
-        if not response_ids:
-            return 1001
-
-        return max(response_ids) + 1
+        """Allocate the next response id through DynamoDB."""
+        return self.storage.allocate_response_id()
 
     def _event_for_api(self, event: dict) -> dict:
         """Remove DynamoDB-only fields from an event response."""
