@@ -56,6 +56,16 @@ def main() -> None:
     try:
         # Load our application settings.
         settings = ensure_settings()
+        endpoint = settings.get("DYNAMODB_ENDPOINT_URL")
+
+        # Restrict sample data to local development.
+        if not endpoint or not endpoint.startswith((
+            "http://localhost:",
+            "http://127.0.0.1:",
+        )):
+            raise RuntimeError(
+                "Data seeding is restricted to DynamoDB Local."
+            )
 
         # Connect to the Find a Time table.
         storage = FindATimeStorage(

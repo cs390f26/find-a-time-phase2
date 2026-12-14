@@ -1,3 +1,5 @@
+
+
 const eventName = document.getElementById("event-name");
 const eventMeta = document.getElementById("event-meta");
 const slotOptions = document.getElementById("slot-options");
@@ -8,8 +10,8 @@ const resultsLink = document.getElementById("results-link");
 
 
 function getEventId() {
-  const parts = window.location.pathname.split("/");
-  return parts[2];
+  const params = new URLSearchParams(window.location.search);
+  return params.get("id");
 }
 
 
@@ -53,11 +55,11 @@ async function loadEvent() {
   const eventId = getEventId();
 
   resultsLink.href =
-    `/events/${eventId}/results`;
+    'results.html?id=' + encodeURIComponent(eventId);
 
   try {
     const response =
-      await fetch(`/api/events/${eventId}`);
+      await fetch(API_BASE + `/events/${eventId}`);
 
     const data = await response.json();
 
@@ -143,7 +145,7 @@ async function submitAvailability(event) {
 
   try {
     const response = await fetch(
-      `/api/events/${eventId}/availability`,
+      API_BASE + `/events/${eventId}/availability`,
       {
         method: "POST",
         headers: {
@@ -163,7 +165,7 @@ async function submitAvailability(event) {
     }
 
     window.location.href =
-      `/events/${eventId}/results`;
+      'results.html?id=' + encodeURIComponent(eventId);
   } catch (error) {
     formMessage.textContent = error.message;
     console.error(error);

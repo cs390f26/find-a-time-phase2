@@ -1,6 +1,12 @@
 """Tests for Find a Time business logic."""
+from unittest.mock import Mock, patch
 
 import pytest
+
+from find_a_time.db import (
+    DatabaseUnavailableError,
+    DuplicateRecordError,
+)
 
 from find_a_time.service import (
     FindATimeService,
@@ -74,3 +80,87 @@ def test_submit_empty_availability_is_valid(storage):
 
     assert saved_response["participant_name"] == "No Times User"
     assert saved_response["selected_slot_ids"] == []
+
+def test_create_event_retries_on_duplicate():
+    """Retry event creation when an ID already exists."""
+
+    storage = Mock()
+    service = FindATimeService(storage)
+
+    storage.list_events.side_effect = [
+        [],
+        [{"event_id": 1, "time_slots": []}],
+    ]
+
+    storage.save_event.side_effect = [
+        DuplicateRecordError("Record already exists."),
+        None,
+    ]
+
+    result = service.create_event(
+        "Test Event",
+        "Clay",
+        [
+            "2026-10-25T14:00:00-04:00",
+            "2026-10-25T15:00:00-04:00",
+        ],
+    )
+
+    assert result["event_id"] == 2
+    assert storage.save_event.call_count == 2
+def test_create_event_exhausts_retries():
+    """Stop retrying after ten unsuccessful attempts."""
+
+    storage = Mock()
+    service = FindATimeService(storage)
+
+    storage.list_events.return_value = []
+
+    storage.save_event.side_effect = DuplicateRecordError(
+        "Record already exists."
+    )
+
+    with pytest.raises(DatabaseUnavailableError):
+        service.create_event(
+            "Test Event",
+            "Clay",
+            [
+                "2026-10-25T14:00:00-04:00",
+                "2026-10-25T15:00:00-04:00",
+            ],
+        )
+
+    assert storage.save_event.call_count == 10
+
+def test_submit_availability_retries_on_duplicate(storage):
+    """Retry availability submission after an ID collision."""
+
+    service = FindATimeService(storage)
+
+    with patch.object(service, "_next_response_id",
+                      side_effect=[1004, 1005]):
+        with patch.object(storage, "save_response") as save:
+            save.side_effect = [
+                DuplicateRecordError("Record already exists."),
+                None,
+            ]
+
+            result = service.submit_availability(2, "Clay", [])
+
+            assert result["response_id"] == 1005
+            assert save.call_count == 2
+
+def test_submit_availability_exhausts_retries(storage):
+    """Stop retrying after ten unsuccessful response writes."""
+
+    service = FindATimeService(storage)
+
+    with patch.object(storage, "save_response") as save:
+        save.side_effect = DuplicateRecordError(
+            "Record already exists."
+        )
+
+        with pytest.raises(DatabaseUnavailableError):
+            service.submit_availability(2, "Clay", [])
+
+        assert save.call_count == 10

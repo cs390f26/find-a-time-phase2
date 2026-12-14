@@ -1,3 +1,5 @@
+
+
 const eventName = document.getElementById("event-name");
 const eventMeta = document.getElementById("event-meta");
 const resultsList = document.getElementById("results-list");
@@ -16,8 +18,8 @@ const availabilityLink =
 
 
 function getEventId() {
-  const parts = window.location.pathname.split("/");
-  return parts[2];
+  const params = new URLSearchParams(window.location.search);
+  return params.get("id");
 }
 
 
@@ -178,11 +180,11 @@ async function loadResults() {
   const eventId = getEventId();
 
   availabilityLink.href =
-    `/events/${eventId}/availability`;
+    '/availability.html?id=' + encodeURIComponent(eventId);
 
   try {
     const response =
-      await fetch(`/api/events/${eventId}/results`);
+      await fetch(API_BASE + '/events/' + encodeURIComponent(eventId) + '/results');
 
     const data = await response.json();
 

@@ -1,6 +1,7 @@
 """Flask API for the Find a Time application."""
 
 from flask import Flask, jsonify, request, send_from_directory
+from flask_cors import CORS
 
 from find_a_time.db import (
     DatabaseUnavailableError,
@@ -27,7 +28,7 @@ def create_app(storage=None):
         storage = FindATimeStorage(
             table_name=settings["FIND_A_TIME_TABLE_NAME"],
             region_name=settings["AWS_DEFAULT_REGION"],
-            endpoint_url=settings["DYNAMODB_ENDPOINT_URL"],
+            endpoint_url=settings.get("DYNAMODB_ENDPOINT_URL"),
         )
 
     service = FindATimeService(storage)
@@ -108,41 +109,7 @@ def create_app(storage=None):
             }
         }), 500
 
-    @app.get("/")
-    def home_page():
-        """Serve the Home page."""
-
-        return send_from_directory(
-            app.static_folder,
-            "index.html",
-        )
-
-    @app.get("/events/new")
-    def create_page():
-        """Serve the Create Event page."""
-
-        return send_from_directory(
-            app.static_folder,
-            "create.html",
-        )
-
-    @app.get("/events/<event_id>/availability")
-    def availability_page(event_id):
-        """Serve the Submit Availability page."""
-
-        return send_from_directory(
-            app.static_folder,
-            "availability.html",
-        )
-
-    @app.get("/events/<event_id>/results")
-    def results_page(event_id):
-        """Serve the Results page."""
-
-        return send_from_directory(
-            app.static_folder,
-            "results.html",
-        )
+    CORS(app, origins="*", send_wildcard=True)
 
     @app.get("/health")
     def health():

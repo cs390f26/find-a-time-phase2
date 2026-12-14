@@ -1,9 +1,11 @@
+
+
 async function loadEvents() {
     const eventList = document.getElementById("event-list");
     const pageMessage = document.getElementById("page-message");
   
     try {
-      const response = await fetch("/api/events");
+      const response = await fetch(API_BASE + "/events");
       const data = await response.json();
   
       if (!response.ok) {
@@ -51,13 +53,13 @@ async function loadEvents() {
         availabilityLink.className = "btn btn-primary";
         availabilityLink.textContent = "Availability";
         availabilityLink.href =
-          `/events/${event.event_id}/availability`;
+          '/availability.html?id=' + encodeURIComponent(event.event_id);
   
         const resultsLink = document.createElement("a");
         resultsLink.className = "btn btn-primary";
         resultsLink.textContent = "Results";
         resultsLink.href =
-          `/events/${event.event_id}/results`;
+          'results.html?id=' + encodeURIComponent(event.event_id);
   
         actions.append(availabilityLink, resultsLink);
         row.append(eventMain, actions);
