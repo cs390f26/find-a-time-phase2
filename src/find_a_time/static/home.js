@@ -1,3 +1,9 @@
+const DEPLOY_URL = "http://<ALB-DNS-NAME>";
+const API_BASE =
+    location.hostname === "127.0.0.1" || location.hostname === "localhost"
+    ? "http://127.0.0.1:5000/api"
+    : DEPLOY_URL + "/api";
+
 async function loadEvents() {
     const eventList = document.getElementById("event-list");
     const pageMessage = document.getElementById("page-message");
@@ -51,13 +57,13 @@ async function loadEvents() {
         availabilityLink.className = "btn btn-primary";
         availabilityLink.textContent = "Availability";
         availabilityLink.href =
-          `/events/${event.event_id}/availability`;
+          '/availability.html?id=' + encodeURIComponent(event.event_id);
   
         const resultsLink = document.createElement("a");
         resultsLink.className = "btn btn-primary";
         resultsLink.textContent = "Results";
         resultsLink.href =
-          `/events/${event.event_id}/results`;
+          'results.html?id=' + encodeURIComponent(event.event_id);
   
         actions.append(availabilityLink, resultsLink);
         row.append(eventMain, actions);

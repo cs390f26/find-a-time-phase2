@@ -1,3 +1,9 @@
+const DEPLOY_URL = "http://<ALB-DNS-NAME>";
+const API_BASE =
+    location.hostname === "127.0.0.1" || location.hostname === "localhost"
+    ? "http://127.0.0.1:5000/api"
+    : DEPLOY_URL + "/api";
+
 const eventName = document.getElementById("event-name");
 const eventMeta = document.getElementById("event-meta");
 const resultsList = document.getElementById("results-list");
@@ -16,8 +22,8 @@ const availabilityLink =
 
 
 function getEventId() {
-  const parts = window.location.pathname.split("/");
-  return parts[2];
+  const parts = window.location.pathname.split("=");
+  return parts[1];
 }
 
 
@@ -178,11 +184,11 @@ async function loadResults() {
   const eventId = getEventId();
 
   availabilityLink.href =
-    `/events/${eventId}/availability`;
+    '/availability.html?id=' + encodeURIComponent(event_id);
 
   try {
     const response =
-      await fetch(API_BASE + `/events/${eventId}/results`);
+      await fetch(API_BASE + '/events/' + encodeURIComponent(event_id) + '/results');
 
     const data = await response.json();
 

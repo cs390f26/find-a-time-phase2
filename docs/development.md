@@ -14,11 +14,11 @@ Before starting, make sure the following are installed:
 
 Clone the project repository:
 
-    git clone https://github.com/cs390f26/find-time-monolith.git
+    git clone https://github.com/cs390f26/find-a-time-phase2.git
 
 Move into the project directory:
 
-    cd find-time-monolith
+    cd find-a-time-phase2
 
 ## Install the Project
 
@@ -79,7 +79,7 @@ If you have a program running on port 8000, this will not work.
 ## Create The Find A Time Table
 
 Before doing the next steps, make sure to keep the terminal window with the database open. 
-Open a second terminal window, and navigate into the find-time-monolith repo. 
+Open a second terminal window, and navigate into the find-a-time-phase2 repo. 
 Finally, reactivate the virtual environment with the same command as before. 
 
 Create the table: 

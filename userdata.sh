@@ -9,7 +9,7 @@ DB_DATA_DIR="/var/lib/find-a-time-dynamodb"
 ENV_FILE="/etc/find-a-time.env"
 
 # The strings are split so they are copied as plain shell text.
-REPO_URL="https:""//github.com/cs390f26/find-time-monolith.git"
+REPO_URL="https:""//github.com/cs390f26/find-a-time-phase2.git"
 DB_URL="http:""//127.0.0.1:8000"
 WEB_HEALTH_URL="http:""//127.0.0.1:5000/health"
 
