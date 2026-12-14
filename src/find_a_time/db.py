@@ -66,7 +66,10 @@ class FindATimeStorage:
         """Return one item by its full DynamoDB key."""
 
         try:
-            response = self._table.get_item(Key=key)
+            response = self._table.get_item(
+                Key=key,
+                ConsistentRead=True,
+            )
         except (BotoCoreError, ClientError) as exc:
             raise DatabaseUnavailableError(
                 f"database unavailable: {exc}"
@@ -113,13 +116,18 @@ class FindATimeStorage:
         try:
             items = []
 
-            response = self._table.scan()
+            items = []
+
+            response = self._table.scan(
+                ConsistentRead=True,
+            )
             items.extend(response.get("Items", []))
 
             # DynamoDB scans can return more than one page.
             while "LastEvaluatedKey" in response:
                 response = self._table.scan(
-                    ExclusiveStartKey=response["LastEvaluatedKey"]
+                    ExclusiveStartKey=response["LastEvaluatedKey"],
+                    ConsistentRead=True,
                 )
                 items.extend(response.get("Items", []))
 
@@ -149,7 +157,8 @@ class FindATimeStorage:
                 KeyConditionExpression=(
                     Key("event_id").eq(event_id)
                     & Key("record_id").begins_with("RESPONSE#")
-                )
+                ),
+                ConsistentRead=True,
             )
 
             responses.extend(response.get("Items", []))
@@ -157,11 +166,12 @@ class FindATimeStorage:
             # Keep reading if DynamoDB returns more than one page.
             while "LastEvaluatedKey" in response:
                 response = self._table.query(
-                    KeyConditionExpression=(
-                        Key("event_id").eq(event_id)
-                        & Key("record_id").begins_with("RESPONSE#")
+                KeyConditionExpression=(
+                    Key("event_id").eq(event_id)
+                    & Key("record_id").begins_with("RESPONSE#")
                     ),
                     ExclusiveStartKey=response["LastEvaluatedKey"],
+                    ConsistentRead=True,
                 )
 
                 responses.extend(response.get("Items", []))
