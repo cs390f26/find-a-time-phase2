@@ -1,0 +1,17 @@
+# Local environment configuration
+.env
+
+# Python virtual environment
+.venv/
+
+# Python-generated files
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+
+# Local DynamoDB installation and data
+/db/
+
+# macOS-generated files
+.DS_Store
