@@ -103,7 +103,10 @@ Resources:
 
   ApiAutoScalingGroup:
     Type: AWS::AutoScaling::AutoScalingGroup
-    DependsOn: FindATimeTable
+    DependsOn:
+      - FindATimeTable
+      - ApiListener
+
     Properties:
       MinSize: "1"
       DesiredCapacity: "1"
