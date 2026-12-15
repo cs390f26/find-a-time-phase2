@@ -62,6 +62,9 @@ Resources:
         ImageId: !Ref LatestAmiId
         InstanceType: !Ref InstanceType
         KeyName: vockey
+        
+        Monitoring:
+          Enabled: true
 
         IamInstanceProfile:
           Name: LabInstanceProfile

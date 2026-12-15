@@ -10,6 +10,7 @@ WorkingDirectory=/opt/find-a-time
 EnvironmentFile=/etc/find-a-time.env
 ExecStart=/opt/find-a-time/.venv/bin/gunicorn \
     --bind 0.0.0.0:5000 \
+    --workers 3 \
     find_a_time.app:app
 Restart=on-failure
 RestartSec=5
