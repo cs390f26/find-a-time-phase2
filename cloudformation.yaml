@@ -29,6 +29,7 @@ Parameters:
 
 Resources:
 
+# The load balancer security group allowing HTTP traffic from the internet.
   LoadBalancerSecurityGroup:
     Type: AWS::EC2::SecurityGroup
     Properties:
@@ -40,6 +41,7 @@ Resources:
           ToPort: 80
           CidrIp: 0.0.0.0/0
 
+# The API security group allowing traffic from the load balancer on port 5000 and SSH on port 22.
   ApiSecurityGroup:
     Type: AWS::EC2::SecurityGroup
     Properties:
@@ -55,6 +57,7 @@ Resources:
           ToPort: 22
           CidrIp: 0.0.0.0/0
 
+# The API launch template defining the EC2 instance configuration.
   ApiLaunchTemplate:
     Type: AWS::EC2::LaunchTemplate
     Properties:
@@ -83,6 +86,7 @@ Resources:
 
             bash /tmp/find-a-time-userdata.sh
 
+# Creates the DynamoDB table.
   FindATimeTable:
     Type: AWS::DynamoDB::Table
     Properties:
@@ -101,6 +105,7 @@ Resources:
         - AttributeName: record_id
           KeyType: RANGE
 
+# Creates the Auto Scaling Group.
   ApiAutoScalingGroup:
     Type: AWS::AutoScaling::AutoScalingGroup
     DependsOn:
@@ -129,6 +134,7 @@ Resources:
       TargetGroupARNs:
         - !Ref ApiTargetGroup
 
+# Creates the scaling policy. Scales up when CPU utilization is above 50%.
   ApiScalingPolicy:
     Type: AWS::AutoScaling::ScalingPolicy
     Properties:
@@ -141,6 +147,7 @@ Resources:
 
         TargetValue: 50.0
 
+# Creates the target group.
   ApiTargetGroup:
     Type: AWS::ElasticLoadBalancingV2::TargetGroup
     Properties:
@@ -162,6 +169,7 @@ Resources:
       UnhealthyThresholdCount: 3
       HealthCheckIntervalSeconds: 30
 
+# Creates the load balancer.
   ApiLoadBalancer:
     Type: AWS::ElasticLoadBalancingV2::LoadBalancer
     Properties:
@@ -175,6 +183,7 @@ Resources:
       SecurityGroups:
         - !Ref LoadBalancerSecurityGroup
 
+# Creates the listener on port 80 forwarding to the target group.
   ApiListener:
     Type: AWS::ElasticLoadBalancingV2::Listener
     Properties:
@@ -186,6 +195,7 @@ Resources:
         - Type: forward
           TargetGroupArn: !Ref ApiTargetGroup
 
+# Outputs the load balancer DNS name and URL.
 Outputs:
 
   LoadBalancerDNS:
